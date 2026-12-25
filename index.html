@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>REDLINE OPS — 3D Tactical Battle Royale FPS</title>
+  <link rel="stylesheet" href="style.css?v=9" />
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Damage / Zone / Dash Screen Vignettes -->
+    <div id="fx-damage" class="screen-fx"></div>
+    <div id="fx-zone" class="screen-fx"></div>
+    <div id="fx-heal" class="screen-fx"></div>
+    <div id="fx-dash" class="screen-fx"></div>
+
+    <!-- Full Sniper Scope Overlay -->
+    <div id="sniper-scope" class="sniper-scope hidden">
+      <div class="scope-ring">
+        <div class="scope-line-h"></div>
+        <div class="scope-line-v"></div>
+        <div class="scope-dot"></div>
+      </div>
+    </div>
+
+    <!-- Dynamic Tactical Crosshair -->
+    <div id="crosshair" class="crosshair hidden">
+      <span class="ch-line ch-top"></span>
+      <span class="ch-line ch-bot"></span>
+      <span class="ch-line ch-left"></span>
+      <span class="ch-line ch-right"></span>
+      <span class="ch-dot"></span>
+    </div>
+
+    <!-- Hitmarker -->
+    <div id="hitmarker" class="hitmarker hidden">
+      <span class="hm-seg hm-1"></span>
+      <span class="hm-seg hm-2"></span>
+      <span class="hm-seg hm-3"></span>
+      <span class="hm-seg hm-4"></span>
+    </div>
+
+    <!-- Pointer Lock Helper Toast -->
+    <div id="lock-toast" class="lock-toast hidden">
+      Click screen to lock mouse aim • Drag also aims • <b>ESC</b> pauses
+    </div>
+
+    <!-- In-Game Tactical HUD -->
+    <div id="hud" class="hidden">
+      <!-- Top Left: Radar Minimap + Zone Timer -->
+      <div class="hud-minimap-wrap">
+        <canvas id="minimap" width="144" height="144"></canvas>
+        <div id="zone-timer" class="zone-timer">ZONE 1 • 25s</div>
+      </div>
+
+      <!-- Top Center: Alive & Kills -->
+      <div class="hud-top-center">
+        <div class="tac-pill alive-pill">
+          <span class="tac-k">ALIVE</span>
+          <span id="hud-alive" class="tac-v">12</span>
+        </div>
+        <div class="tac-pill kills-pill">
+          <span class="tac-k">KILLS</span>
+          <span id="hud-kills" class="tac-v">0</span>
+        </div>
+        <button id="btn-mute" class="hud-icon-btn" aria-label="Toggle Sound" title="Sound">
+          <svg class="svg-sound-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          </svg>
+          <svg class="svg-sound-off hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Top Right: Live Kill Feed -->
+      <div id="kill-feed" class="kill-feed"></div>
+
+      <!-- Valorant-style Center-Bottom Kill Banner -->
+      <div id="kill-banner" class="kill-banner hidden">
+        <div id="kb-badge" class="kb-badge">1K</div>
+        <div id="kb-text" class="kb-text">ELIMINATED</div>
+        <div id="kb-sub" class="kb-sub hidden">HEADSHOT</div>
+      </div>
+
+      <!-- Bottom Left: Health, Shield & Medkits -->
+      <div class="hud-bottom-left">
+        <div class="vitals-card">
+          <div class="vital-row">
+            <span class="vital-label">ARMOR</span>
+            <div class="vital-track"><div id="bar-armor" class="vital-fill armor-fill"></div></div>
+            <span id="val-armor" class="vital-num">50</span>
+          </div>
+          <div class="vital-row">
+            <span class="vital-label">HP</span>
+            <div class="vital-track"><div id="bar-hp" class="vital-fill hp-fill"></div></div>
+            <span id="val-hp" class="vital-num">100</span>
+          </div>
+        </div>
+        <div class="abilities-row">
+          <div id="ab-dash" class="ab-slot ready">
+            <span class="ab-key">Q</span>
+            <span class="ab-name">DASH</span>
+            <span id="ab-dash-cd" class="ab-cd hidden"></span>
+          </div>
+          <div id="ab-smoke" class="ab-slot ready">
+            <span class="ab-key">E</span>
+            <span class="ab-name">SMOKE</span>
+            <span id="ab-smoke-cd" class="ab-cd hidden"></span>
+          </div>
+          <div id="ab-heal" class="ab-slot ready">
+            <span class="ab-key">F</span>
+            <span class="ab-name">MED ×<span id="val-meds">1</span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Right: Weapon & Ammo -->
+      <div class="hud-bottom-right">
+        <div id="weapon-tabs" class="weapon-tabs">
+          <div class="w-tab active" data-w="0">1 RIFLE</div>
+          <div class="w-tab" data-w="1">2 SNIPER</div>
+          <div class="w-tab" data-w="2">3 SMG</div>
+        </div>
+        <div class="ammo-card">
+          <div id="hud-weapon-name" class="weapon-name">PHANTOM-7</div>
+          <div class="ammo-row">
+            <span id="hud-ammo" class="ammo-mag">30</span>
+            <span class="ammo-sep">/</span>
+            <span id="hud-reserve" class="ammo-res">120</span>
+          </div>
+          <div id="reload-tag" class="reload-tag hidden">RELOADING...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Touch Controls (auto-shown on touch devices) -->
+    <div id="touch-ui" class="touch-ui hidden">
+      <div id="joy-move" class="joy-base">
+        <div id="joy-knob" class="joy-knob"></div>
+      </div>
+      <div class="touch-actions">
+        <button id="t-fire" class="t-btn t-fire">FIRE</button>
+        <button id="t-ads" class="t-btn">ADS</button>
+        <button id="t-reload" class="t-btn">R</button>
+        <button id="t-dash" class="t-btn">Q</button>
+        <button id="t-smoke" class="t-btn">E</button>
+      </div>
+    </div>
+
+    <!-- Title Screen Overlay (Live 3D Flythrough plays behind!) -->
+    <div id="screen-start" class="overlay">
+      <div class="start-topbar">
+        <div class="brand-chip">3D TACTICAL FPS • BATTLE ROYALE</div>
+        <button id="btn-menu-mute" class="hud-icon-btn" aria-label="Toggle Sound">
+          <svg class="svg-sound-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          </svg>
+          <svg class="svg-sound-off hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="hero-card">
+        <div class="hero-eyebrow">DROP • AIM • CLUTCH</div>
+        <h1 class="hero-title">REDLINE<span>OPS</span></h1>
+        <p class="hero-sub">12-Agent 3D Battle Royale with Headshots, Sniper Scope, Dash, Smoke &amp; Shrinking Blue Zone.</p>
+
+        <div class="map-picker" id="map-picker">
+          <button class="map-btn active" data-map="dust">
+            <span class="map-tag">SITE A</span>
+            <span class="map-name">DUST SITE</span>
+          </button>
+          <button class="map-btn" data-map="cargo">
+            <span class="map-tag">PORT</span>
+            <span class="map-name">CARGO BAY</span>
+          </button>
+          <button class="map-btn" data-map="night">
+            <span class="map-tag">CITY</span>
+            <span class="map-name">NIGHT OPS</span>
+          </button>
+        </div>
+
+        <div class="stats-strip">
+          <div class="stat-i">
+            <span class="stat-k">WINS</span>
+            <span id="st-wins" class="stat-v">0</span>
+          </div>
+          <div class="stat-sep"></div>
+          <div class="stat-i">
+            <span class="stat-k">TOTAL KILLS</span>
+            <span id="st-kills" class="stat-v">0</span>
+          </div>
+          <div class="stat-sep"></div>
+          <div class="stat-i">
+            <span class="stat-k">HEADSHOTS</span>
+            <span id="st-hs" class="stat-v">0</span>
+          </div>
+        </div>
+
+        <button id="btn-play" class="btn-deploy">DEPLOY</button>
+
+        <div class="controls-bar">
+          <span><b>WASD</b> Move</span>
+          <span><b>CLICK</b> Fire</span>
+          <span><b>R-CLICK</b> Scope</span>
+          <span><b>Q</b> Dash</span>
+          <span><b>E</b> Smoke</span>
+          <span><b>1-3</b> Guns</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Menu -->
+    <div id="screen-pause" class="overlay hidden">
+      <div class="modal-card">
+        <h2 class="modal-title">PAUSED</h2>
+        <button id="btn-resume" class="btn-deploy">RESUME</button>
+        <button id="btn-pause-restart" class="btn-alt">RESTART MATCH</button>
+        <button id="btn-pause-home" class="btn-ghost">MAIN MENU</button>
+      </div>
+    </div>
+
+    <!-- Match End Overlay -->
+    <div id="screen-end" class="overlay hidden">
+      <div class="modal-card end-card">
+        <div id="end-rank" class="end-rank">#1</div>
+        <h2 id="end-title" class="modal-title">VICTORY ROYALE</h2>
+        <p id="end-sub" class="end-sub">Last Agent Standing</p>
+
+        <div class="end-grid">
+          <div class="end-cell">
+            <span class="end-k">KILLS</span>
+            <span id="end-kills" class="end-v">0</span>
+          </div>
+          <div class="end-cell">
+            <span class="end-k">HEADSHOTS</span>
+            <span id="end-hs" class="end-v">0</span>
+          </div>
+          <div class="end-cell">
+            <span class="end-k">DAMAGE</span>
+            <span id="end-dmg" class="end-v">0</span>
+          </div>
+          <div class="end-cell">
+            <span class="end-k">SURVIVED</span>
+            <span id="end-time" class="end-v">0s</span>
+          </div>
+        </div>
+
+        <button id="btn-again" class="btn-deploy">DROP AGAIN</button>
+        <button id="btn-end-home" class="btn-ghost">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="audio.js?v=9"></script>
+  <script src="game.js?v=9"></script>
+</body>
+</html>
