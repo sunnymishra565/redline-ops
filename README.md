@@ -4,6 +4,14 @@
 
 **Live Demo:** https://deluxe-crepe-e41604.netlify.app/
 
+## Screenshots
+
+![REDLINE OPS Main Menu](screenshots/menu-screen.jpeg)
+
+| Tactical Combat (`DUST SITE`) | Courtyard & `PHANTOM-7` Rifle |
+| :---: | :---: |
+| ![Tactical Combat on Dust Site](screenshots/combat-dust-site.jpeg) | ![Dust Site Courtyard View](screenshots/dust-site-courtyard.jpeg) |
+
 ## Features
 - **3D First-Person Perspective** with true forward-pointing weapon models (`PHANTOM-7` Rifle, `APEX-50` Bolt-Action Sniper with ADS scope, `VIPER-SMG`), recoil kick, muzzle flash, gun-smoke wisps, and animated reloads.
 - **3 Multi-Story Maps:**
